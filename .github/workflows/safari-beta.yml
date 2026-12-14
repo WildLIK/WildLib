@@ -1,0 +1,23 @@
+name: WildLib Safari beta
+on:
+  push:
+    branches: [safari-beta]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test shared core
+        run: npm test
+      - name: Build unsigned Safari development IPA
+        run: bash scripts/build-safari.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WildLib-Safari-0.1.0-unsigned
+          path: safari-build/dist/*.ipa
+          if-no-files-found: error
+          retention-days: 14

@@ -11,6 +11,10 @@
 !scripts/test.cjs
 !scripts/build-test.cjs
 !scripts/build-mobile.cjs
+!scripts/build-safari.sh
+!.github/
+!.github/workflows/
+!.github/workflows/safari-beta.yml
 !mobile/
 !mobile/manifest.json
 !mobile/mobile.js
@@ -50,6 +54,7 @@
 !docs/RELEASE-2.4.3.md
 !docs/FIREFOX.md
 !docs/MOBILE.md
+!docs/SAFARI.md
 
 # Never publish build keys, packages, credentials or installed dependencies.
 *.pem
