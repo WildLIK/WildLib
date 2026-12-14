@@ -166,7 +166,7 @@ function setState(st) {
     $('progressBar').setAttribute('aria-valuenow', percent);
     $('progressBar').removeAttribute('aria-valuetext');
   }
-  $('status').textContent = connectionError ? 'Нет связи с фоновым процессом. Нажмите «Обновить» для проверки подключения.' : st.status || 'Готово к скачиванию.';
+  $('status').textContent = connectionError ? 'Нет связи с фоновым процессом. Нажмите «Обновить» для проверки подключения.' : phase==='error' && st.errorDetail ? st.status + ': ' + st.errorDetail : st.status || 'Готово к скачиванию.';
   const transfer=st.videoEta;
   if(kind==='anime'&&st.running&&!st.inspecting&&!connectionError&&transfer&&transfer.phase!=='finishing'){
     const details=[];

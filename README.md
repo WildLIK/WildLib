@@ -1,10 +1,10 @@
 # WildLib
 
-**WildLib 2.4** — расширение для Chrome, Яндекс Браузера и Firefox. Позволяет скачать мангу с МангаЛиб (MangaLib), аниме с АнимеЛиб (AnimeLib) и ранобэ с РанобеЛиб (RanobeLib) для офлайн-чтения и просмотра.
+**WildLib 2.4.3** — расширение для Chrome, Яндекс Браузера и Firefox. Позволяет скачать мангу с МангаЛиб (MangaLib), аниме с АнимеЛиб (AnimeLib) и ранобэ с РанобеЛиб (RanobeLib) для офлайн-чтения и просмотра.
 
 Поддерживаемые адреса и обновление зеркал через публичные каналы Telegram находятся в **Настройки загрузки → Сайты и зеркала**. [Список зеркал и источники](docs/MIRRORS.md).
 
-[Скачать расширение](https://github.com/WildLIK/WildLib/releases/latest) · [Изменения версии 2.4](docs/RELEASE-2.4.md)
+[Скачать расширение](https://github.com/WildLIK/WildLib/releases/latest) · [Изменения версии 2.4.3](docs/RELEASE-2.4.3.md)
 
 ## Дисклеймер
 
@@ -49,11 +49,11 @@
 
 Для обычной постоянной установки нужен **XPI, подписанный Mozilla**: откройте `about:addons` → шестерёнка → **Установить дополнение из файла…** → выберите подписанный XPI → **Добавить**. После перезапуска Firefox расширение останется установленным. Версия отправлена на проверку Mozilla; подписанного XPI пока нет. Ниже приведён способ временной установки текущей сборки. [Подготовка подписи и простая установка](docs/FIREFOX.md).
 
-Скачайте **WildLib-2.4-Firefox.zip** из [GitHub Releases](https://github.com/WildLIK/WildLib/releases/latest) и распакуйте его. Откройте `about:debugging` → **Этот Firefox** → **Загрузить временное дополнение** и выберите `manifest.json` в распакованной папке. Нужен Firefox 128 или новее. Временное дополнение действует до закрытия Firefox. Для обычной постоянной установки нужен подписанный Mozilla XPI; ZIP не подписан. [Инструкция Mozilla](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
+Скачайте **WildLib-2.4.3-Firefox.zip** из [GitHub Releases](https://github.com/WildLIK/WildLib/releases/latest) и распакуйте его. Откройте `about:debugging` → **Этот Firefox** → **Загрузить временное дополнение** и выберите `manifest.json` в распакованной папке. Нужен Firefox 128 или новее. Временное дополнение действует до закрытия Firefox. Для обычной постоянной установки нужен подписанный Mozilla XPI; ZIP не подписан. [Инструкция Mozilla](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
 
 ### Chromium
 
-Скачайте **WildLib-2.4.zip** из [GitHub Releases](https://github.com/WildLIK/WildLib/releases/latest) и распакуйте папку расширения. Можно также установить исходники из репозитория:
+Скачайте **WildLib-2.4.3.zip** из [GitHub Releases](https://github.com/WildLIK/WildLib/releases/latest) и распакуйте папку расширения. Можно также установить исходники из репозитория:
 
 1. Скачайте этот репозиторий через **Code → Download ZIP** и распакуйте его, либо клонируйте:
 
@@ -63,7 +63,7 @@
 
 2. Откройте `chrome://extensions` в Chrome или `browser://extensions` в Яндекс Браузере.
 3. Включите **Режим разработчика** и нажмите **Загрузить распакованное расширение**.
-4. Выберите папку **WildLib-2.4** из архива выпуска или **wildl_page_api** из репозитория, содержащую `manifest.json`.
+4. Выберите папку **WildLib-2.4.3** из архива выпуска или **wildl_page_api** из репозитория, содержащую `manifest.json`.
 5. Перезагрузите уже открытые вкладки Lib и откройте расширение по его значку.
 
 Сборка и установка npm-зависимостей для использования расширения не нужны. В репозитории находятся готовые файлы расширения; CRX можно собрать средствами браузера.

@@ -6,14 +6,15 @@ const source=fs.readFileSync(path.resolve(__dirname,'../wildl_page_api/page.js')
  try{
   async function scenario(mode){
    const page=await browser.newPage(),requests=[];let limited=false,cooldown=0;
-   const origin=mode==='manga'?'https://mangalib.me':'https://ranobelib.me';
+   const origin=mode==='manga'?'https://mangalib.org':'https://ranobelib.me';
+   const apiOrigin=mode==='manga'?'https://api.cdnrulib.link':'https://api.cdnlibs.org';
    await page.route(origin+'/**',route=>route.fulfill({body:'<html></html>'}));
-   await page.route('https://api.cdnlibs.org/**',async route=>{
+   await page.route(apiOrigin+'/**',async route=>{
     const url=new URL(route.request().url());
-    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Site-Id,Accept'}});
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Site-Id,Accept,Authorization','Access-Control-Allow-Methods':'GET'}});
     requests.push({at:Date.now(),path:url.pathname,query:url.search});
     let data;
-    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'Retry-After'};
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'Retry-After'};
     if(url.pathname.endsWith('/chapters'))data=Array.from({length:6},(_,index)=>({number:String(index+1),volume:'1',index,branches:[]}));
     else if(url.pathname.endsWith('/chapter')){
      if(mode==='429'&&!limited){limited=true;cooldown=Date.now();return route.fulfill({status:429,body:'Превышен лимит',headers:{...headers,'Retry-After':'2'}});}
@@ -47,7 +48,7 @@ const source=fs.readFileSync(path.resolve(__dirname,'../wildl_page_api/page.js')
    assert.equal(result.type,'done',JSON.stringify(result));assert.equal(result.done,6);
    if(mode==='manga'){
     const info=await page.evaluate(()=>window.messages.find(item=>item.type==='meta').bookInfo);
-    assert.deepEqual(info,{summary:'Описание & пример',writers:['Автор'],artists:['Художник'],genres:['Фантастика'],publishers:['Издатель'],sourceUrl:'https://mangalib.me/ru/manga/1--rate-test'});
+    assert.deepEqual(info,{summary:'Описание & пример',writers:['Автор'],artists:['Художник'],genres:['Фантастика'],publishers:['Издатель'],sourceUrl:'https://mangalib.org/ru/manga/1--rate-test'});
     assert.equal(requests.filter(item=>!item.path.endsWith('/chapter')).length,3,'Metadata should use the existing title request, without a separate API call');
     assert(requests.filter(item=>item.path.endsWith('/chapter')).every(item=>new URLSearchParams(item.query).get('server')==='compress'));
    }

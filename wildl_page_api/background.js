@@ -154,7 +154,8 @@ async function fail(error,status='Ошибка') {
   const oldJob = jobId, archiveId=state.archiveId||oldJob,wasRunning=state.running; jobId = null;
   state.running = false; state.inspecting = false; state.paused = false; state.saving = false; state.status = status;
   state.starting = false;state.videoEta=null;
-  log('Ошибка: ' + (error.message || error));
+  state.errorDetail = String(error.message || error).slice(0,500);
+  log('Ошибка: ' + state.errorDetail);
   if (tabId != null) await chrome.tabs.sendMessage(tabId, {type: 'WILDL_STOP', jobId: oldJob}).catch(() => {});
   let retained = null;
   if(wasRunning&&archiveId){await ensureExporter();

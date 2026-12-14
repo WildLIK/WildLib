@@ -5,10 +5,10 @@ if(firefoxHeaders)chrome.webRequest.onBeforeSendHeaders.addListener(details=>{
   const extensionBase=chrome.runtime.getURL('');
   if(!firefoxRequestOrigin||![details.originUrl,details.documentUrl].some(url=>url?.startsWith(extensionBase)))return {};
   const host=new URL(details.url).hostname;
-  if(['api.cdnlibs.org','cover.cdnlibs.org'].includes(host))return {};
+  if(['api.cdnlibs.org','cover.cdnlibs.org','api.cdnrulib.link','cover.cdnrulib.link','hapi.hentaicdn.org'].includes(host))return {};
   const referer=['solodcdn.com','kodik-cdn.com','kodikcdn.com'].some(domain=>host===domain||host.endsWith('.'+domain))?'https://kodikplayer.com/':firefoxRequestOrigin+'/';
   return {requestHeaders:[...(details.requestHeaders||[]).filter(header=>header.name.toLowerCase()!=='referer'),{name:'Referer',value:referer}]};
-},{urls:['https://*.imglib.info/*','https://*.cdnlibs.org/*','https://*.hentaicdn.org/*','https://*.kodikplayer.com/*','https://*.kodik.info/*','https://*.kodikvideo.com/*','https://*.solodcdn.com/*','https://*.kodik-cdn.com/*','https://*.kodikcdn.com/*'],types:['xmlhttprequest']},['blocking','requestHeaders']);
+},{urls:['https://*.imglib.info/*','https://*.cdnlibs.org/*','https://*.cdnrulib.link/*','https://*.hentaicdn.org/*','https://*.kodikplayer.com/*','https://*.kodik.info/*','https://*.kodikvideo.com/*','https://*.solodcdn.com/*','https://*.kodik-cdn.com/*','https://*.kodikcdn.com/*'],types:['xmlhttprequest']},['blocking','requestHeaders']);
 function imageRequestRule(siteOrigin, extensionId) {
   const source = new URL(siteOrigin);
   if (!getLibSite(source.href) || source.protocol !== 'https:')
@@ -21,8 +21,8 @@ function imageRequestRule(siteOrigin, extensionId) {
     ]},
     condition: {
       initiatorDomains: [extensionId],
-      requestDomains: ['imglib.info', 'cdnlibs.org', 'hentaicdn.org'],
-      excludedRequestDomains: ['api.cdnlibs.org', 'cover.cdnlibs.org'],
+      requestDomains: ['imglib.info', 'cdnlibs.org', 'cdnrulib.link', 'hentaicdn.org'],
+      excludedRequestDomains: ['api.cdnlibs.org', 'cover.cdnlibs.org', 'api.cdnrulib.link', 'cover.cdnrulib.link', 'hapi.hentaicdn.org'],
       resourceTypes: ['xmlhttprequest']
     }
   };

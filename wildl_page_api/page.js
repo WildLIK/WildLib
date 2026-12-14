@@ -62,7 +62,13 @@ function pageDownloader(jobId, cfg) {
     apiQueue = slot.catch(() => {});
     return slot;
   };
-  const api = 'https://api.cdnlibs.org/api';
+  // Match the API origin used by the current official frontend.
+  const host = new URL(location.href).hostname.toLowerCase();
+  const api = host === 'mangalib.org' || host.endsWith('.mangalib.org')
+    ? 'https://api.cdnrulib.link/api'
+    : host === 'hentailib.me' || host.endsWith('.hentailib.me') || host === 'animelib.org' || host.endsWith('.animelib.org')
+      ? 'https://hapi.hentaicdn.org/api' : 'https://api.cdnlibs.org/api';
+  post('log',{text:'API: '+new URL(api).hostname});
   const siteId = Number(cfg.site?.id) || Number(document.documentElement.getAttribute('data-id')) || 3;
   const kind = cfg.site?.kind || (siteId === 3 ? 'novel' : siteId===5?'anime':'manga');
   const siteName = cfg.site?.name || ({1:'MangaLib',2:'SlashLib',3:'RanobeLib',4:'HentaiLib'}[siteId]);
@@ -111,12 +117,12 @@ function pageDownloader(jobId, cfg) {
             if (typeof token === 'string' && token) headers.Authorization = 'Bearer ' + token;
           } catch {}
         }
-        response = await fetch(url, {method: 'GET', credentials: 'include', signal: controller.signal,
+        response = await fetch(url, {method: 'GET', credentials: [1,3].includes(siteId)||api==='https://hapi.hentaicdn.org/api'?'same-origin':'include', signal: controller.signal,
           headers});
         text = await response.text();
       } catch (error) {
         if (stopped) throw new Error('Остановлено');
-        if (attempt >= retries) throw new Error('API не ответил: ' + (error.message || error));
+        if (attempt >= retries) throw new Error('API ' + new URL(url).hostname + ' не ответил: ' + (error.message || error) + '. Проверьте соединение и обновите вкладку Lib.');
         post('log', {text: `API не ответил, повтор ${attempt + 1}/${retries}...`});
         post('progress',{status:`Нет ответа API. Повтор ${attempt+1}/${retries}…`});
         await sleep(800 * (attempt + 1));
@@ -133,7 +139,8 @@ function pageDownloader(jobId, cfg) {
         post('progress',{status:`Лимит сайта: ожидание ${wait} сек. Можно остановить.`});
         continue;
       }
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}\n${text.slice(0,180)}`);
+      if (response.status === 401 || response.status === 403) throw new Error(`HTTP ${response.status}: ${new URL(url).hostname}. Сервер отказал в доступе. Проверьте вход и доступность тайтла на сайте.`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${new URL(url).hostname}`);
       try { return JSON.parse(text); }
       catch { throw new Error('API вернул не JSON: ' + text.slice(0,120)); }
     }

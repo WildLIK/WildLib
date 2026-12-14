@@ -46,7 +46,7 @@ function imageExtension(bytes) {
 }
 function allowedImageUrl(value) {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || !['imglib.info','cdnlibs.org','hentaicdn.org'].some(domain =>
+  if (url.protocol !== 'https:' || !['imglib.info','cdnlibs.org','cdnrulib.link','hentaicdn.org'].some(domain =>
     url.hostname === domain || url.hostname.endsWith('.' + domain)))
     throw new Error('Сервер изображения не поддерживается: ' + url.hostname);
   return url.href;

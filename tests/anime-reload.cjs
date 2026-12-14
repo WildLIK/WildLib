@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'../wildl_page_api'),tmp=fs.mkdtempSync(path.j
  browser=await chromium.launchPersistentContext(path.join(tmp,'profile'),{executablePath:chromium.executablePath(),headless:true,acceptDownloads:true,downloadsPath:downloads,args:['--enable-unsafe-extension-debugging'],ignoreDefaultArgs:['--disable-extensions']});
  await browser.route('https://v5.animelib.org/**',route=>route.fulfill({body:'<html data-id="5"></html>'}));
  await browser.route('https://api.github.com/repos/WildLIK/WildLib/releases/latest',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({tag_name:'v2.4'}),headers:{'Access-Control-Allow-Origin':'*'}}));
- await browser.route('https://api.cdnlibs.org/**',route=>{
+ await browser.route('https://hapi.hentaicdn.org/**',route=>{
   const u=new URL(route.request().url());let data;
   if(u.pathname.endsWith('/constants'))data={videoServers:[{id:'main',url:'https://video1.cdnlibs.org/.аs/'}]};
   else if(/\/episodes\/\d+$/.test(u.pathname)){

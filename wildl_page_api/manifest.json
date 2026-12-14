@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WildLib",
-  "version": "2.4",
-  "version_name": "2.4",
+  "version": "2.4.3",
+  "version_name": "2.4.3",
   "minimum_chrome_version": "116",
   "description": "Загружает любимые произведения: новеллы, манги и аниме с сайтов группы Lib",
   "homepage_url": "https://github.com/WildLIK/WildLib",
@@ -29,6 +29,7 @@
     "*://api.cdnlibs.org/*",
     "https://*.imglib.info/*",
     "https://*.cdnlibs.org/*",
+    "https://*.cdnrulib.link/*",
     "https://*.hentaicdn.org/*",
     "*://*.animelib.org/*",
     "*://*.animelib.me/*",

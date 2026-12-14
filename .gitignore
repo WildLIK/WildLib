@@ -24,6 +24,7 @@
 !tests/popup-ui.cjs
 !tests/popup-startup.cjs
 !tests/api-rate.cjs
+!tests/api-origin.cjs
 !tests/comic-info.cjs
 !tests/library.cjs
 !tests/optimized-files.cjs
@@ -41,6 +42,7 @@
 !docs/COMPARISON.md
 !docs/RELEASE-2.3.md
 !docs/RELEASE-2.4.md
+!docs/RELEASE-2.4.3.md
 !docs/FIREFOX.md
 
 # Never publish build keys, packages, credentials or installed dependencies.
