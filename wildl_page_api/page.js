@@ -1,5 +1,5 @@
 // Self-contained: Chrome copies this function into the page.
-function pageDownloader(jobId, cfg) {
+function pageDownloader(jobId, cfg, transport) {
   if (window.__wildlStop) window.__wildlStop();
   let stopped = false, paused = false;
   const controllers = new Set();
@@ -27,8 +27,10 @@ function pageDownloader(jobId, cfg) {
       post('control', {paused});
     }
   };
-  window.addEventListener('message', onStop);
-  const post = (type, data = {}) => window.postMessage({source: 'wildl-page', jobId, type, ...data}, location.origin);
+  if (!transport) window.addEventListener('message', onStop);
+  const post = (type, data = {}) => transport
+    ? transport.onMessage({jobId,type,...data})
+    : window.postMessage({source: 'wildl-page', jobId, type, ...data}, location.origin);
   const heartbeat = setInterval(() => post('heartbeat'), 15000);
   const checkpoint = async () => {
     while (paused && !stopped) await new Promise(resolve => setTimeout(resolve, 100));
@@ -72,7 +74,7 @@ function pageDownloader(jobId, cfg) {
   const siteId = Number(cfg.site?.id) || Number(document.documentElement.getAttribute('data-id')) || 3;
   const kind = cfg.site?.kind || (siteId === 3 ? 'novel' : siteId===5?'anime':'manga');
   const siteName = cfg.site?.name || ({1:'MangaLib',2:'SlashLib',3:'RanobeLib',4:'HentaiLib'}[siteId]);
-  const sendChapter = (index, chapter) => new Promise((resolve, reject) => {
+  const sendChapter = (index, chapter) => transport ? transport.onChapter(index,chapter) : new Promise((resolve, reject) => {
     pendingChapters.set(index, {resolve, reject});
     post('chapter', {index, chapter});
   });
@@ -367,6 +369,8 @@ function pageDownloader(jobId, cfg) {
     if (!Number.isFinite(from) || Number.isNaN(to) || from > to) throw new Error('Неверный диапазон глав.');
     const picked = cfg.resumePlan?.length ? cfg.resumePlan : chapters.filter(chapter => Number(chapter.number) >= from && Number(chapter.number) <= to);
     if (!picked.length) throw new Error('В выбранном диапазоне нет глав' + (branch ? ' этой ветки перевода.' : '.'));
+    if (transport && cfg.maxChapters && picked.length > cfg.maxChapters)
+      throw new Error('Слишком много глав для мобильной сборки. Максимум за раз: '+cfg.maxChapters+'. Уменьшите диапазон.');
     let imageServers = [];
     if (kind === 'manga') {
       const constants = (await fetchJson(`${api}/constants?fields[]=imageServers`)).data;
@@ -432,8 +436,8 @@ function pageDownloader(jobId, cfg) {
   }
   run().catch(error => post('error', {text: error?.message || String(error)})).finally(() => {
     clearInterval(heartbeat);
-    window.removeEventListener('message', onStop);
+    if (!transport) window.removeEventListener('message', onStop);
     if (window.__wildlStop === stop) delete window.__wildlStop;
   });
-  return {started: true, jobId};
+  return transport ? {started:true,jobId,stop} : {started: true, jobId};
 }

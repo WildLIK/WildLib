@@ -1,0 +1,27 @@
+{
+  "manifest_version": 2,
+  "name": "WildLib Mobile (Orion Beta)",
+  "version": "0.1.0",
+  "description": "Экспериментальная мобильная сборка WildLib: ранобэ и манга.",
+  "homepage_url": "https://github.com/WildLIK/WildLib",
+  "icons": {"48":"icons/icon-48.png","128":"icons/icon-128.png"},
+  "permissions": [
+    "https://*.ranobelib.me/*",
+    "https://*.ranobelib.org/*",
+    "https://*.novelslib.me/*",
+    "https://*.mangalib.org/*",
+    "https://*.mangalib.me/*",
+    "https://api.cdnlibs.org/*",
+    "https://api.cdnrulib.link/*",
+    "https://*.cdnlibs.org/*",
+    "https://*.cdnrulib.link/*",
+    "https://*.imglib.info/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://*.ranobelib.me/*","https://*.ranobelib.org/*","https://*.novelslib.me/*","https://*.mangalib.org/*","https://*.mangalib.me/*"],
+      "js": ["page.js","export.js","mobile.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
