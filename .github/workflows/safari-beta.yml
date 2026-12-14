@@ -7,12 +7,19 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 20
+    # Avoid the overloaded ARM64 macos-latest pool; the Intel image has
+    # the same Xcode toolchain and is currently available as a standard runner.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Test shared core
         run: npm test
+      - name: Inspect Apple build environment
+        run: |
+          uname -a
+          xcodebuild -version
+          xcrun --find safari-web-extension-packager || xcrun --find safari-web-extension-converter
       - name: Build unsigned Safari development IPA
         run: bash scripts/build-safari.sh
       - uses: actions/upload-artifact@v4

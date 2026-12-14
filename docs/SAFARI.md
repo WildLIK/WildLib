@@ -1,6 +1,6 @@
 # WildLib Safari 0.1.0 — development beta
 
-Отдельный эксперимент для установленной ASoftware iOS 26. Сборка использует официальное средство Apple для упаковки WebExtensions и Xcode на macOS в GitHub Actions. Платная учётная запись Apple Developer для компиляции не используется.
+Отдельный эксперимент для установленной ASoftware iOS 26. Сборка использует официальное средство Apple для упаковки WebExtensions и Xcode на macOS Intel runner в GitHub Actions. Платная учётная запись Apple Developer для компиляции не используется.
 
 ## Артефакт
 
