@@ -160,7 +160,10 @@ async function exportJob(data) {
     ...(data.error ? ['Причина остановки: ' + data.error] : [])
   ].join('\n') : '';
   let blob, extension;
-  if (data.kind === 'manga' || data.kind === 'anime') {
+  if(data.kind==='manga'&&data.format==='pdf'){
+    extension='pdf';
+    blob=await makeMangaPdf(title,complete,note,(done,total)=>imageProgress(data,`Собираю PDF: ${done}/${total} страниц`));
+  } else if (data.kind === 'manga' || data.kind === 'anime') {
     const files = [];
     if(data.kind==='anime'&&data.videoContainer==='mp4')for(let index=0;index<chapters.length;index++){const chapter=chapters[index];if(!chapter)continue;for(const file of chapter.files||[])if(file.name.endsWith('.ts')){const blob=await videoRemuxTs([await mediaFile(file.data)],{jobId:data.jobId,runId:data.runId,chapter},job);file.name=file.name.replace(/\.ts$/,'.mp4');file.data=blob;job.chapters[index]=await checkpointWrite(data.jobId,index,chapter);}}
     const usedNames=new Set();
