@@ -93,3 +93,43 @@ function makeCbr(files) {
     chunks.push(header([2,2,...vint(data.length),4,...vint(data.length),0,...u32(crc32(data)),0,1,...vint(name.length),...name]),data);}
   chunks.push(header([5,0,0]));return new Blob(chunks,{type:'application/vnd.comicbook-rar'});
 }
+
+/** Image-only manga PDF: preserve chapter/page order and native aspect ratio. */
+async function makeMangaPdf(title,chapters,note='',progress=()=>{}) {
+  const {PDFDocument}=PDFLib;
+  const maxBytes=256*1024*1024;
+  const files=chapters.flatMap(chapter=>chapter.files||[]);
+  if(!files.length)throw new Error('В PDF нет страниц манги.');
+  const size=files.reduce((sum,file)=>sum+(file.data?.byteLength??file.data?.size??0),0);
+  if(size>maxBytes)throw new Error('PDF: более 256 МиБ исходных изображений. Выберите меньший диапазон или сохраните CBZ.');
+  const doc=await PDFDocument.create();
+  doc.setTitle(title);doc.setCreator('WildLib');doc.setLanguage('ru-RU');
+  let convertedBytes=0,totalPixels=0;
+  for(let i=0;i<files.length;i++){
+    const file=files[i];
+    try{
+      let bytes=file.data instanceof Blob?new Uint8Array(await file.data.arrayBuffer()):new Uint8Array(file.data);
+      let extension=imageExtension(bytes);
+      if(!['jpg','png'].includes(extension)){
+        const converted=await formatImage({bytes,extension},'jpg');
+        bytes=converted.bytes;extension=converted.extension;
+      }
+      convertedBytes+=bytes.byteLength;
+      if(convertedBytes>maxBytes)throw new Error('Превышен лимит памяти PDF (256 МиБ изображений). Уменьшите диапазон.');
+      const image=extension==='png'?await doc.embedPng(bytes):await doc.embedJpg(bytes);
+      // PDF-lib holds decoded PNG pixel buffers until save. Bound their total size.
+      if(extension==='png')totalPixels+=image.width*image.height;
+      if(totalPixels>64*1024*1024)throw new Error('Слишком много PNG для одного PDF. Уменьшите диапазон или выберите JPEG в настройках.');
+      const scale=Math.min(0.75,14400/Math.max(image.width,image.height));
+      const width=image.width*scale,height=image.height*scale;
+      const page=doc.addPage([width,height]);
+      page.drawImage(image,{x:0,y:0,width,height});
+    }catch(error){throw new Error('Страница PDF '+(i+1)+' ('+file.name+'): '+error.message);}
+    progress(i+1,files.length);
+  }
+  if(note){
+    const report=await PDFDocument.load(await (await makePdf(title,[],note)).arrayBuffer());
+    for(const page of await doc.copyPages(report,report.getPageIndices()))doc.addPage(page);
+  }
+  return new Blob([await doc.save()],{type:'application/pdf'});
+}
