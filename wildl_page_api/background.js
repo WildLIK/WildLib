@@ -176,7 +176,7 @@ async function fail(error,status='Ошибка') {
 async function saveRecovered(format) {
   const recovery = state.recovery;
   if(!recovery || state.running || state.inspecting)return;
-  const formats = recovery.kind==='manga'?['cbz','zip','cbr']:recovery.kind==='anime'?['files','zip']:['epub','txt','fb2','pdf','docx','mobi'];
+  const formats = recovery.kind==='manga'?['cbz','zip','cbr','pdf']:recovery.kind==='anime'?['files','zip']:['epub','txt','fb2','pdf','docx','mobi'];
   if(!recovery.done||recovery.format==='files')return;
   const message = {...recovery,keepCheckpoint:!!recovery.partial,format:formats.includes(format)?format:recovery.format};
   state.running=true;state.saving=true;state.status=recovery.kind==='anime'?'Собираю скачанные серии…':'Собираю скачанные главы...';await publish();
@@ -395,7 +395,7 @@ async function dispatch(message, sender) {
   if (message.type === 'INSPECT') { if (!state.running&&!state.recovery) await start(message.cfg || {}, true); return state; }
   if (message.type === 'AUTO_INSPECT') {if(!state.running&&!state.inspecting&&!state.recovery){const tab=await findTab();const slug=tab&&new URL(tab.url).pathname.split('/').find(x=>/^\d+--/.test(x));if(!state.title||slug!==state.slug||getLibSite(tab?.url)?.id!==state.siteId||(state.kind==='anime'&&state.availabilityVersion!==3))await start({},true);}return state;}
   if(message.type==='CHECK_QUALITY'){checkQuality(true).catch(()=>{});return state;}
-  if(message.type==='CONTINUE'){if(message.format&&state.cfg){const formats=state.kind==='manga'?['cbz','zip','cbr']:state.kind==='anime'?['files','zip']:['epub','txt','fb2','pdf','docx','mobi'];if(state.kind==='anime'&&message.format!==state.cfg.format)throw new Error('При продолжении сохраните исходный формат загрузки.');if(!formats.includes(message.format))throw new Error('Не поддерживается формат: '+message.format);state.cfg={...state.cfg,format:message.format};}if(message.videoContainer&&state.kind==='anime'&&['mp4','original'].includes(message.videoContainer))state.cfg={...state.cfg,videoContainer:message.videoContainer};await start({},false,true);return state;}
+  if(message.type==='CONTINUE'){if(message.format&&state.cfg){const formats=state.kind==='manga'?['cbz','zip','cbr','pdf']:state.kind==='anime'?['files','zip']:['epub','txt','fb2','pdf','docx','mobi'];if(state.kind==='anime'&&message.format!==state.cfg.format)throw new Error('При продолжении сохраните исходный формат загрузки.');if(!formats.includes(message.format))throw new Error('Не поддерживается формат: '+message.format);state.cfg={...state.cfg,format:message.format};}if(message.videoContainer&&state.kind==='anime'&&['mp4','original'].includes(message.videoContainer))state.cfg={...state.cfg,videoContainer:message.videoContainer};await start({},false,true);return state;}
   if(message.type==='INTERRUPTED'&&message.jobId===jobId&&sender.tab?.id===tabId){if(!state.saving)await fail(new Error('Исходная вкладка закрыта или перезагружена. Можно продолжить.'));return state;}
   if (message.type === 'SELECT_BRANCH' && !state.running && !state.inspecting) {
     const id = String(message.branchId || '');
