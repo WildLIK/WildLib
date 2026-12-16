@@ -147,6 +147,15 @@ async function exportJob(data) {
   const job = await loadJob(data.jobId), chapters = job?.chapters || [], title = data.title || data.slug || 'book';
   const skipped = data.skipped || [];
   const complete = chapters.filter(Boolean);
+  if(data.kind==='manga'&&data.format==='pdf'&&Number.isInteger(data.pdfChapterIndex)){
+    const index=data.pdfChapterIndex,chapter=chapters[index];
+    if(index<0||index>=data.total||!chapter||chapter.kind!=='manga'||!chapter.files?.length||(Array.isArray(chapter.pages)&&chapter.files.length!==chapter.pages.length)||Array.from(chapter.files).some(file=>!file?.data))
+      throw new Error('Глава не готова к сборке PDF.');
+    const label=chapterLabel(chapter);
+    const blob=await makeMangaPdf(title+' — '+label,[chapter],'',(done,total)=>imageProgress(data,`Собираю PDF: ${label} · ${done}/${total} страниц`));
+    const url=URL.createObjectURL(blob);retained.add(url);
+    return {url,filename:safe(label)+'.pdf',bytes:blob.size};
+  }
   const damaged=complete.find(chapter=>chapter.mediaError);if(damaged)throw new Error('Серия '+damaged.number+': '+damaged.mediaError);
   if (complete.length !== data.total - skipped.length || !complete.length || !data.total)
     throw new Error('Не все главы переданы для сборки файла. Повторите скачивание.');
@@ -160,10 +169,8 @@ async function exportJob(data) {
     ...(data.error ? ['Причина остановки: ' + data.error] : [])
   ].join('\n') : '';
   let blob, extension;
-  if(data.kind==='manga'&&data.format==='pdf'){
-    extension='pdf';
-    blob=await makeMangaPdf(title,complete,note,(done,total)=>imageProgress(data,`Собираю PDF: ${done}/${total} страниц`));
-  } else if (data.kind === 'manga' || data.kind === 'anime') {
+  if(data.kind==='manga'&&data.format==='pdf')throw new Error('Для PDF требуется номер главы.');
+  if (data.kind === 'manga' || data.kind === 'anime') {
     const files = [];
     if(data.kind==='anime'&&data.videoContainer==='mp4')for(let index=0;index<chapters.length;index++){const chapter=chapters[index];if(!chapter)continue;for(const file of chapter.files||[])if(file.name.endsWith('.ts')){const blob=await videoRemuxTs([await mediaFile(file.data)],{jobId:data.jobId,runId:data.runId,chapter},job);file.name=file.name.replace(/\.ts$/,'.mp4');file.data=blob;job.chapters[index]=await checkpointWrite(data.jobId,index,chapter);}}
     const usedNames=new Set();

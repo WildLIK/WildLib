@@ -5,8 +5,9 @@ function harness(deferRestore=false){
  const storage=store=>({get:async key=>Array.isArray(key)?Object.fromEntries(key.map(k=>[k,store[k]])):{[key]:store[key]},set:async value=>Object.assign(store,structuredClone(value))});
  const chrome={storage:{session:storage(session),local:storage(local)},offscreen:{hasDocument:async()=>true},tabs:{sendMessage:async()=>({ok:true})},
   runtime:{getURL:file=>'chrome-extension://test/'+file,onMessage:{addListener:fn=>receiver=fn},sendMessage:async message=>{
-   messages.push(structuredClone(message));if(message.type==='EXPORT')return {url:'blob:test/'+(nextId+1),filename:'Series.zip',bytes:12*1048576};
-   if(message.type==='COMMIT'){commits++;stored=false;}if(message.type==='CANCEL_KEEP')return {ok:true,indices:stored?Array.from({length:12},(_,i)=>i):[]};return {ok:true};}},
+   messages.push(structuredClone(message));if(message.type==='EXPORT')return {url:'blob:test/'+(nextId+1),filename:Number.isInteger(message.data.pdfChapterIndex)?'Chapter '+(message.data.pdfChapterIndex+1)+'.pdf':'Series.zip',bytes:12*1048576};
+   if(message.type==='INDICES')return {ok:true,indices:[0,1]};
+   if(message.type==='COMMIT'){commits++;stored=false;}if(message.type==='CANCEL_KEEP')return {ok:true,indices:stored?Array.from({length:message.jobId==='pdf-archive'?2:12},(_,i)=>i):[]};return {ok:true};}},
   downloads:{download:async()=>{const id=++nextId;items.set(id,{id,state:'in_progress',filename:'Downloads/Series.zip',fileSize:-1});return id;},
    search:async({id})=>items.has(id)?[structuredClone(items.get(id))]:[],onChanged:{addListener:fn=>changed=fn}}};
  let releaseRestore;const originalGet=chrome.storage.session.get;
@@ -44,5 +45,18 @@ const setup="Object.assign(state,{kind:'anime',title:'Series',format:'zip',runni
   const final=await r.request({type:'GET_STATE'});assert.equal(final.saving,false);
   assert.equal(r.commits,outcome==='complete'?1:0);assert.equal(!!final.recovery,outcome==='interrupted');
  }
+ const pdf=harness();await pdf.evaluate('restored');
+ pdf.evaluate("Object.assign(state,{kind:'manga',title:'Manga',format:'pdf',running:true,archiveId:'pdf-archive',cfg:{format:'pdf'},total:2,done:2,plan:[{index:0,volume:'1',number:'1'},{index:1,volume:'1',number:'2'}]});jobId='pdf-run';tabId=7;");
+ const savePdf=pdf.request({source:'wildl-page',type:'done',jobId:'pdf-run',title:'Manga',kind:'manga',format:'pdf',done:2,total:2});
+ await until(()=>pdf.items.has(1));assert.equal(pdf.commits,0);
+ pdf.items.get(1).state='complete';await until(()=>pdf.items.has(2));assert.equal(pdf.commits,0);
+ pdf.items.get(2).state='interrupted';pdf.items.get(2).error='FILE_NO_SPACE';await savePdf;
+ assert(pdf.stored);assert.equal(pdf.commits,0);assert.equal((await pdf.request({type:'GET_STATE'})).recovery.done,2);
+ const retryPdf=pdf.request({type:'SAVE_PARTIAL',format:'pdf'});await until(()=>pdf.items.has(3));
+ assert.deepEqual(pdf.messages.filter(m=>m.type==='EXPORT').map(m=>m.data.pdfChapterIndex),[0,1,1]);
+ pdf.items.get(3).state='complete';await retryPdf;
+ assert.equal(pdf.commits,1);assert.equal((await pdf.request({type:'GET_STATE'})).recovery,null);
+ assert(pdf.local.wildlHistory.filter(item=>item.kind==='manga'&&item.status==='complete').every(item=>item.total===1&&item.done===1));
+ console.log('PASS separate chapter PDFs: sequential writes, checkpoint retention and retry only for the unsaved chapter.');
  console.log('PASS archive saving: no premature success/checkpoint deletion, responsive popup, exact browser error, twelve-series retry without refetch, cleanup only after complete, worker restart completion/interruption.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

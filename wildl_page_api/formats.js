@@ -116,10 +116,16 @@ async function makeMangaPdf(title,chapters,note='',progress=()=>{}) {
       }
       convertedBytes+=bytes.byteLength;
       if(convertedBytes>maxBytes)throw new Error('Превышен лимит памяти PDF (256 МиБ изображений). Уменьшите диапазон.');
+      // Check PNG dimensions before PDF-lib allocates decoded pixel buffers.
+      if(extension==='png'){
+        if(bytes.length<24)throw new Error('Повреждён PNG.');
+        const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+        const width=header.getUint32(16),height=header.getUint32(20);
+        if(!width||!height)throw new Error('Неверные размеры PNG.');
+        totalPixels+=width*height;
+        if(totalPixels>64*1024*1024)throw new Error('Слишком много PNG для одного PDF. Выберите JPEG в настройках.');
+      }
       const image=extension==='png'?await doc.embedPng(bytes):await doc.embedJpg(bytes);
-      // PDF-lib holds decoded PNG pixel buffers until save. Bound their total size.
-      if(extension==='png')totalPixels+=image.width*image.height;
-      if(totalPixels>64*1024*1024)throw new Error('Слишком много PNG для одного PDF. Уменьшите диапазон или выберите JPEG в настройках.');
       const scale=Math.min(0.75,14400/Math.max(image.width,image.height));
       const width=image.width*scale,height=image.height*scale;
       const page=doc.addPage([width,height]);

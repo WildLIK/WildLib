@@ -59,7 +59,7 @@ function setState(st) {
   document.body.dataset.loading=String(['working','inspect','saving'].includes(phase));
   $('phase').textContent=({saving:'Сборка',paused:'Пауза',inspect:'Поиск',working:'Загрузка',recover:'Продолжить',error:'Ошибка',complete:'Готово',ready:'Готово'})[phase];
   if (formatKind !== kind) {
-    $('format').replaceChildren(...(kind === 'anime' ? [new Option('По одному файлу','files'),new Option('Одним архивом','zip')] : kind === 'manga' ? [new Option('CBZ', 'cbz'), new Option('ZIP', 'zip'),new Option('CBR','cbr'),new Option('PDF','pdf')] :
+    $('format').replaceChildren(...(kind === 'anime' ? [new Option('По одному файлу','files'),new Option('Одним архивом','zip')] : kind === 'manga' ? [new Option('CBZ', 'cbz'), new Option('ZIP', 'zip'),new Option('CBR','cbr'),new Option('PDF (по главам)','pdf')] :
       [new Option('EPUB', 'epub'), new Option('TXT', 'txt'),new Option('FB2','fb2'),new Option('PDF','pdf'),new Option('DOCX','docx'),new Option('MOBI','mobi')]));
     const previousFormat=st.running?st.format:st.recovery?.format;
     if(previousFormat&&[...$('format').options].some(option=>option.value===previousFormat))$('format').value=previousFormat;

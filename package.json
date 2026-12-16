@@ -1,6 +1,6 @@
 {
   "name": "wildlib",
-  "version": "2.4.3",
+  "version": "2.4.4",
   "private": true,
   "description": "Browser extension for downloading novels, manga and anime from Lib sites",
   "repository": {"type":"git","url":"https://github.com/WildLIK/WildLib.git"},

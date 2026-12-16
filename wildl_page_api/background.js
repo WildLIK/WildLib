@@ -132,7 +132,7 @@ async function start(cfg, inspect = false, resume = false) {
     skipped:0,skippedChapters:[],plan:resume?previous.plan:[],format:cfg.format || (site.kind==='manga'?'cbz':site.kind==='anime'?'files':'epub'),recovery,
     cfg:inspect?previous.cfg:{...cfg,catalogue:undefined},archiveId:resume?recovery.jobId:inspect?previous.archiveId:jobId,
     sourceUrl:resume||inspect&&sameBook?previous.sourceUrl:tab.url,catalogue:sameBook?previous.catalogue:null,
-    bookInfo:sameBook?previous.bookInfo:null,apiRate:cfg.apiRate,
+    bookInfo:sameBook?previous.bookInfo:null,apiRate:cfg.apiRate,pdfSaved:resume?previous.pdfSaved||{}:{},
     availabilityDeferred:sameBook?previous.availabilityDeferred:false,checkedRange:sameBook?previous.checkedRange:null,
     status: inspect ? (site.kind==='anime'?'Определяю фильм / сериал…':'Определяю книгу...') : 'Запускаю API на странице...', mode: '', log: []};
   log('Запуск загрузчика ' + site.name + '...'); await publish();
@@ -218,10 +218,38 @@ async function ensureExporter() {
 }
 async function saveResult(message) {
   await ensureExporter();
+  if(message.kind==='manga'&&message.format==='pdf'&&!Number.isInteger(message.pdfChapterIndex)){
+    const stored=await chrome.runtime.sendMessage({target:'wildl-export',type:'INDICES',jobId:message.jobId});
+    const indices=stored?.indices;
+    if(!stored?.ok||!Array.isArray(indices)||!indices.length||indices.length!==message.total-(message.skipped?.length||0))
+      throw new Error('Не все главы готовы к сборке PDF.');
+    const missing=new Set((message.skipped||[]).map(item=>item.index));
+    if(new Set(indices).size!==indices.length||indices.some(index=>!Number.isInteger(index)||index<0||index>=message.total||missing.has(index)))
+      throw new Error('Неверный список глав для PDF.');
+    state.pdfSaved ||= {};
+    let count=0;
+    for(const index of [...indices].sort((a,b)=>a-b)){
+      const savedId=state.pdfSaved[index];
+      const saved=savedId!=null?(await chrome.downloads.search({id:savedId}))[0]:null;
+      if(saved?.state!=='complete'||saved.exists===false){
+        const chapter=state.plan?.find(item=>item.index===index);
+        state.status=`Сохраняю PDF главы ${chapter?.number??index+1} (${count+1}/${indices.length})…`;await publish();
+        await saveResult({...message,pdfChapterIndex:index,keepCheckpoint:true,done:1,historyChapter:chapter});
+      }
+      count++;
+    }
+    if(!message.keepCheckpoint){
+      const committed=await chrome.runtime.sendMessage({target:'wildl-export',type:'COMMIT',jobId:message.jobId});
+      if(!committed?.ok)log('PDF записаны, но контрольные точки пока не очищены.');
+    }
+    return count+' PDF';
+  }
   const file = await chrome.runtime.sendMessage({target: 'wildl-export', type: 'EXPORT', data: {...message,runId:jobId,videoContainer:message.videoContainer||state.cfg?.videoContainer||'original',bookInfo:message.bookInfo||state.bookInfo}});
   if (!file?.url) throw new Error(file?.error || 'Не удалось собрать файл.');
   const {settings}=await getLibrary();
-  const filename=settings.folder?settings.folder+'/'+file.filename:file.filename;
+  const isChapterPdf=Number.isInteger(message.pdfChapterIndex);
+  const relativeName=isChapterPdf?safeVideoFolder(message.title||state.title)+'/'+file.filename:file.filename;
+  const filename=settings.folder?settings.folder+'/'+relativeName:relativeName;
   let id;
   try { id = await chrome.downloads.download({url: file.url, filename, saveAs: settings.ask,conflictAction:'uniquify'}); }
   catch (error) {
@@ -229,11 +257,12 @@ async function saveResult(message) {
   }
   const {wildlDownloads = {}} = await chrome.storage.session.get('wildlDownloads');
   wildlDownloads[id] = {url: file.url, jobId:message.jobId,awaitCompletion:true,keepCheckpoint:!!message.keepCheckpoint};
+  if(isChapterPdf)wildlDownloads[id].pdfChapterIndex=message.pdfChapterIndex;
   wildlDownloads[id].summary={kind:message.kind,done:message.done??message.total,total:message.total,skipped:message.skipped?.length||0,partial:!!message.partial};
   await chrome.storage.session.set({wildlDownloads});
   await addHistory({id,title:message.title||state.title,sourceUrl:state.sourceUrl,filename,bytes:file.bytes||0,kind:message.kind,format:message.format||state.format,
-    done:message.done??message.total,total:message.total,partial:!!message.partial,branch:state.branches?.find(item=>item.id===state.selectedBranch)?.name||'',
-    from:state.cfg?.from??'',to:state.cfg?.to??''});
+    done:message.done??message.total,total:isChapterPdf?1:message.total,partial:isChapterPdf?false:!!message.partial,branch:state.branches?.find(item=>item.id===state.selectedBranch)?.name||'',
+    from:isChapterPdf?message.historyChapter?.number??'':state.cfg?.from??'',to:isChapterPdf?message.historyChapter?.number??'':state.cfg?.to??''});
   try{
     // A download ID confirms creation, not successful writing to disk.
     // Poll outside the command queue: onChanged is queued behind this export.
@@ -241,6 +270,7 @@ async function saveResult(message) {
       const item=(await chrome.downloads.search({id}))[0];
       if(item?.state==='complete'){
         await finishHistory(id,'complete',{bytes:item.fileSize>=0?item.fileSize:file.bytes||0,filename:item.filename||filename});
+        if(isChapterPdf){state.pdfSaved ||= {};state.pdfSaved[message.pdfChapterIndex]=id;await publish();}
         if(!message.keepCheckpoint){const committed=await chrome.runtime.sendMessage({target:'wildl-export',type:'COMMIT',jobId:message.jobId});
           if(!committed?.ok)log('Файл записан, но контрольные точки пока не очищены.');}
         log(`Файл успешно сохранён: ${item.filename||filename} (${((file.bytes||0)/1048576).toFixed(1)} МиБ).`);
@@ -373,7 +403,7 @@ async function handlePage(message) {
       if(jobId!==message.jobId)return;
       if(direct)await chrome.runtime.sendMessage({target:'wildl-export',type:'COMMIT',jobId:state.archiveId||message.jobId});
       state.recovery=null;state.archiveId=null;state.cfg=null;
-      state.status = direct||state.skipped?`Сохранено ${state.done} из ${state.total} ${state.kind==='anime'?'серий':'глав'}. Пропущено: ${state.skipped}.`:'Файл сохранён.'; log(direct?'Все доступные серии сохранены отдельными файлами.':'Сохранение файла завершено: '+id);
+      state.status = direct||state.skipped||state.kind==='manga'&&state.format==='pdf'?`Сохранено ${state.done} из ${state.total} ${state.kind==='anime'?'серий':'глав'}. Пропущено: ${state.skipped}.`:'Файл сохранён.'; log(direct?'Все доступные серии сохранены отдельными файлами.':'Сохранение файла завершено: '+id);
     } catch (error) { if(jobId===message.jobId)await fail(error); return; }
     state.running = false; state.saving = false; jobId = null;
   }
@@ -504,6 +534,15 @@ chrome.downloads.onChanged.addListener(delta => {
     const url = download.url;
     await chrome.runtime.sendMessage({target: 'wildl-export', type: 'RELEASE', url}).catch(() => {});
     delete wildlDownloads[delta.id]; await chrome.storage.session.set({wildlDownloads});
+    if(Number.isInteger(download.pdfChapterIndex)){
+      if(state.archiveId===download.jobId){
+        if(delta.state.current==='complete'){state.pdfSaved ||= {};state.pdfSaved[download.pdfChapterIndex]=delta.id;}
+        // A restarted worker cannot resume its old multi-file polling loop.
+        // Retain every chapter checkpoint and let the user retry remaining PDFs.
+        await fail(delta.state.current==='complete'?new Error('Сохранение PDF прервано перезапуском. Продолжите сохранение.'):downloadFailure(details));
+      }
+      return;
+    }
     // A restarted worker has no polling promise; reconcile the persisted export.
     if(download.awaitCompletion){
       if(delta.state.current==='complete'&&!download.keepCheckpoint)await chrome.runtime.sendMessage({target:'wildl-export',type:'COMMIT',jobId:download.jobId}).catch(()=>{});

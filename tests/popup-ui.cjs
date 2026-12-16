@@ -92,7 +92,7 @@ const root = path.resolve(__dirname, '../wildl_page_api');
     await page.evaluate(()=>window.changeState({kind:'manga',siteName:'MangaLib',title:'Всеведущий читатель',slug:'34466--jeonjijeog-dogja-sijeom_',
       chapterCount:313,total:187,done:0,skipped:0,selectedBranch:'teams:2460',status:'Готово к скачиванию.',branches:[{id:'teams:2460',name:'Assley Team',count:187}]}));
     assert.equal(await page.locator('#startLabel').textContent(),'Скачать мангу');
-    assert.deepEqual(await page.locator('#format option').evaluateAll(options=>options.map(option=>option.value)),['cbz','zip','cbr']);
+    assert.deepEqual(await page.locator('#format option').evaluateAll(options=>options.map(option=>option.value)),['cbz','zip','cbr','pdf']);
     await page.locator('#bar').evaluate(element=>Promise.all(element.getAnimations().map(animation=>animation.finished)));
     await page.screenshot({path:path.join(__dirname,'../diagnostics/ui/popup-manga.png'),fullPage:true});
     await page.selectOption('#format','zip');

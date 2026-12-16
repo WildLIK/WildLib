@@ -26,6 +26,7 @@
 !tests/api-rate.cjs
 !tests/api-origin.cjs
 !tests/comic-info.cjs
+!tests/manga-pdf.cjs
 !tests/library.cjs
 !tests/optimized-files.cjs
 !tests/image-workers.cjs

@@ -15,7 +15,7 @@
 | Сайты | Содержимое | Форматы |
 | --- | --- | --- |
 | RanobeLib | Новеллы | EPUB, TXT, FB2, PDF, DOCX, MOBI |
-| MangaLib, HentaiLib, SlashLib | Манга | CBZ, ZIP, CBR, PDF |
+| MangaLib, HentaiLib, SlashLib | Манга | CBZ, ZIP, CBR, PDF (один файл на главу) |
 | AnimeLib | Аниме через AnimeLib и Kodik | Отдельные MP4, ZIP; исходный MP4/TS по выбору |
 
 - Выбор переводчика, озвучки или субтитров и диапазона глав/серий.
